@@ -38,6 +38,7 @@ function render(noScroll) {
       case 'home':      html = PAGES.home();             break;
       case 'schedule':  html = PAGES.schedule(params);   break;
       case 'results':   html = PAGES.results(params);    break;
+      case 'sports':    html = PAGES.sports(params);    break;
       case 'athletes':
         if (sub) html = PAGES.athleteProfile(sub);
         else     html = PAGES.athletes(params);
@@ -79,8 +80,13 @@ function updateNav(activePage) {
 /* ── AFTER-RENDER HOOKS ─────────────────────────────────── */
 function afterRender(page, sub, params) {
   initPageHeaders();
+  if (page === 'home' || page === '') {
+    const mascot = document.querySelector('.home-hero__mascot');
+    if (mascot) setTimeout(() => mascot.classList.add('hero-ready'), 680);
+  }
   if (page === 'schedule')           initSchedule(params);
   if (page === 'results')            initResults(params);
+  if (page === 'sports')             initSports(params);
   if (page === 'athletes' && !sub)   initAthletes(params);
   if (page === 'map')                initMap(params);
   if (page === 'fanzone')            initFanzone(params);
@@ -103,6 +109,7 @@ const _I18N = {
     nav_assistant:'Assistant', nav_more:'Plus',
     // En-têtes de page
     ph_home_sub:'Jeux Olympiques de la Jeunesse',
+    home_welcome:'Bienvenue aux JOJ Dakar 2026 🎉',
     ph_assistant_sub:'En ligne · FR EN WO',
     // Badges de statut
     status_live:'EN DIRECT', status_upcoming:'À VENIR', status_finished:'TERMINÉ',
@@ -114,6 +121,7 @@ const _I18N = {
     sch_comp:'compétition', sch_comp_pl:'compétitions',
     sch_evt:'épreuve', sch_evt_pl:'épreuves',
     sch_empty:'Aucune compétition trouvée', sch_empty_sub:'Essayez d\'autres filtres',
+    sch_eng_title:'Activités d\'engagement',
     // Résultats
     res_title:'Résultats', res_sub:'Mis à jour en temps réel',
     res_live_title:'Compétitions en cours', res_sn_title:'Résultats Sénégal',
@@ -121,6 +129,10 @@ const _I18N = {
     res_tab_live:'🔴 En direct', res_tab_medals:'🏅 Médailles',
     res_sn_rank:'4ème au classement général',
     res_medals_title:'🏅 Classement des médailles',
+    // Sports
+    spt_title:'Sports', spt_comp:'compétition', spt_eng:'engagement',
+    spt_tab_comp:'Compétition', spt_tab_eng:'Engagement',
+    spt_found:'sport trouvé', spt_found_pl:'sports trouvés',
     // Athlètes
     ath_title:'Athlètes',
     ath_search_ph:'Rechercher un athlète...',
@@ -134,7 +146,7 @@ const _I18N = {
     ath_related:'Autres en', ath_age_unit:'ans',
     medal_gold:'Or', medal_silver:'Argent', medal_bronze:'Bronze',
     // Carte
-    map_title:'Sites Olympiques', map_sub:'sites · 3 zones géographiques',
+    map_title:'Sites Olympiques', map_sub:'sites · 3 zones',
     map_how:'🚌 Comment s\'y rendre', map_sites_at:'Sites à',
     map_site:'site', map_sites:'sites',
     venue_capacity:'places', venue_map_btn:'🗺️ Voir sur la carte',
@@ -152,7 +164,7 @@ const _I18N = {
     home_map_desc:'Trouvez les stades, transports, hôtels et restaurants proches des Jeux.',
     // Quick nav
     qn_schedule:'Programme', qn_results:'Résultats',
-    qn_athletes:'Athlètes', qn_map:'Carte', qn_assistant:'Assistant',
+    qn_sports:'Sports', qn_map:'Carte', qn_assistant:'Assistant',
     // Fan Zone
     fan_title:'Fan Zone 📸',
     fan_trending:'🔥 Trending',
@@ -192,6 +204,7 @@ const _I18N = {
     nav_athletes:'Athletes', nav_map:'Map', nav_fanzone:'Fan Zone',
     nav_assistant:'Assistant', nav_more:'More',
     ph_home_sub:'Youth Olympic Games',
+    home_welcome:'Welcome to YOG Dakar 2026 🎉',
     ph_assistant_sub:'Online · FR EN WO',
     status_live:'LIVE', status_upcoming:'UPCOMING', status_finished:'FINISHED',
     f_sport:'Sport', f_loc:'Location', f_date:'Date',
@@ -200,12 +213,16 @@ const _I18N = {
     sch_comp:'competition', sch_comp_pl:'competitions',
     sch_evt:'event', sch_evt_pl:'events',
     sch_empty:'No competition found', sch_empty_sub:'Try different filters',
+    sch_eng_title:'Engagement Activities',
     res_title:'Results', res_sub:'Updated in real time',
     res_live_title:'Ongoing competitions', res_sn_title:'Senegal Results',
     res_recent:'Recent results',
     res_tab_live:'🔴 Live', res_tab_medals:'🏅 Medals',
     res_sn_rank:'4th in the overall standings',
     res_medals_title:'🏅 Medal standings',
+    spt_title:'Sports', spt_comp:'competition', spt_eng:'engagement',
+    spt_tab_comp:'Competition', spt_tab_eng:'Engagement',
+    spt_found:'sport found', spt_found_pl:'sports found',
     ath_title:'Athletes',
     ath_search_ph:'Search an athlete...',
     ath_sn_btn:'🇸🇳 Senegal athletes only',
@@ -217,7 +234,7 @@ const _I18N = {
     ath_country:'Country', ath_sport_lbl:'Sport', ath_age_lbl:'Age', ath_medal_lbl:'Medal',
     ath_related:'Others in', ath_age_unit:'yrs',
     medal_gold:'Gold', medal_silver:'Silver', medal_bronze:'Bronze',
-    map_title:'Olympic Venues', map_sub:'venues · 3 geographic zones',
+    map_title:'Olympic Venues', map_sub:'venues · 3 zones',
     map_how:'🚌 How to get there', map_sites_at:'Venues in',
     map_site:'venue', map_sites:'venues',
     venue_capacity:'seats', venue_map_btn:'🗺️ View on map',
@@ -233,7 +250,7 @@ const _I18N = {
     home_map_title:'Venue Map',
     home_map_desc:'Find stadiums, transport, hotels and restaurants near the Games.',
     qn_schedule:'Schedule', qn_results:'Results',
-    qn_athletes:'Athletes', qn_map:'Map', qn_assistant:'Assistant',
+    qn_sports:'Sports', qn_map:'Map', qn_assistant:'Assistant',
     fan_title:'Fan Zone 📸',
     fan_trending:'🔥 Trending',
     fan_share_title:'Share a moment 📸',
@@ -269,6 +286,7 @@ const _I18N = {
     nav_athletes:'Lëkkël yi', nav_map:'Kàrt', nav_fanzone:'Fan Zone',
     nav_assistant:'Jëfandikoo', nav_more:'Yeneen',
     ph_home_sub:'Jëkkëru-yëng-yëng Dakar 2026',
+    home_welcome:'Dalal ak JOJ Dakar 2026 🎉',
     ph_assistant_sub:'Ci biir · FR EN WO',
     status_live:'CI KANAM', status_upcoming:'BI AY', status_finished:'JEEX NA',
     f_sport:'Jëkkëru', f_loc:'Waar', f_date:'Bés',
@@ -277,12 +295,16 @@ const _I18N = {
     sch_comp:'jaambur', sch_comp_pl:'jaambur yi',
     sch_evt:'jaambur', sch_evt_pl:'jaambur yi',
     sch_empty:'Jaambur amul', sch_empty_sub:'Jëfë yeneen filtr',
+    sch_eng_title:'Bokk-Dëkk Jëkkëru yi',
     res_title:'Xam-xam', res_sub:'Yëgëlal ci kanam',
     res_live_title:'Jaambur yi ci kanam', res_sn_title:'Senegaal Xam-xam',
     res_recent:'Xam-xam yu bees',
     res_tab_live:'🔴 Ci kanam', res_tab_medals:'🏅 Sargaale yi',
     res_sn_rank:'#4 ci classement bi',
     res_medals_title:'🏅 Sargaale classement',
+    spt_title:'Jëkkëru yi', spt_comp:'jaambur', spt_eng:'bokk-dëkk',
+    spt_tab_comp:'Jaambur', spt_tab_eng:'Bokk-Dëkk',
+    spt_found:'jëkkëru gis', spt_found_pl:'jëkkëru yi gis',
     ath_title:'Lëkkël yi',
     ath_search_ph:'Wër lëkkël...',
     ath_sn_btn:'🇸🇳 Senegaal rekk',
@@ -295,7 +317,7 @@ const _I18N = {
     ath_related:'Yeneen ci', ath_age_unit:'at',
     medal_gold:'Or', medal_silver:'Argent', medal_bronze:'Bronze',
     map_title:'Waar Olimpik yi', map_sub:'waar yi · 3 seen',
-    map_how:'🚌 Naka dem fi', map_sites_at:'Waar yi ci',
+    map_how:'🚌 Naka dem fi', map_sites_at:'Waar ci',
     map_site:'waar', map_sites:'waar yi',
     venue_capacity:'jëkëru', venue_map_btn:'🗺️ Gis ci kàrt',
     home_live:'Ci Kanam',
@@ -310,7 +332,7 @@ const _I18N = {
     home_map_title:'Kàrt Waar yi',
     home_map_desc:'Wër stade yi, transport, hotel ak restaurant yi ci Jëkkëru-yëng-yëng.',
     qn_schedule:'Yëgël', qn_results:'Xam-xam',
-    qn_athletes:'Lëkkël', qn_map:'Kàrt', qn_assistant:'Jëfandikoo',
+    qn_sports:'Jëkkëru', qn_map:'Kàrt', qn_assistant:'Jëfandikoo',
     fan_title:'Fan Zone 📸',
     fan_trending:'🔥 Ci kanam',
     fan_share_title:'Wax saa yu baax 📸',
@@ -342,7 +364,7 @@ const _I18N = {
 };
 
 /* ── Lang active + helper ───────────────────────────────── */
-var _lang = localStorage.getItem('dk26_lang') || 'FR';
+let _lang = localStorage.getItem('dk26_lang') || 'FR';
 
 function _T(key) {
   return (_I18N[_lang] || _I18N.FR)[key] || _I18N.FR[key] || key;
@@ -360,12 +382,22 @@ const _SPORTS = {
   'Taekwondo':      { EN:'Taekwondo',      WO:'Taekwondo' },
 };
 const _CATS = {
-  'Athlétisme': { EN:'Athletics', WO:'Jaambur' },
-  'Aquatique':  { EN:'Aquatic',   WO:'Ndox' },
-  'Combat':     { EN:'Combat',    WO:'Fëkk' },
-  'Collectif':  { EN:'Team',      WO:'Mbokk' },
-  'Cyclisme':   { EN:'Cycling',   WO:'Vélo' },
-  'Raquette':   { EN:'Racket',    WO:'Raquette' },
+  'Athlétisme': { EN:'Athletics',  WO:'Jaambur' },
+  'Aquatique':  { EN:'Aquatic',    WO:'Ndox' },
+  'Combat':     { EN:'Combat',     WO:'Fëkk' },
+  'Collectif':  { EN:'Team',       WO:'Mbokk' },
+  'Cyclisme':   { EN:'Cycling',    WO:'Vélo' },
+  'Raquette':   { EN:'Racket',     WO:'Raquette' },
+  'Individuel': { EN:'Individual', WO:'Yëkëtoon' },
+  'Nautique':   { EN:'Nautical',   WO:'Ndox-Jëkkëru' },
+  'Gym':        { EN:'Gymnastics', WO:'Gym' },
+  'Force':      { EN:'Strength',   WO:'Doole' },
+  'Précision':  { EN:'Precision',  WO:'Téleb' },
+  'Urbain':     { EN:'Urban',      WO:'Dëkk-Gu Réy' },
+  'Endurance':  { EN:'Endurance',  WO:'Sonn-Bul-Feebar' },
+  'Culture':    { EN:'Culture',    WO:'Cosaan' },
+  'Danse':      { EN:'Dance',      WO:'Wóotal' },
+  'Digital':    { EN:'Digital',    WO:'Dijital' },
 };
 function _tSport(name) {
   if (!name) return name;
@@ -564,7 +596,7 @@ function initSearch() {
           <div class="search-result__icon">${a.sportIcon}</div>
           <div class="search-result__text">
             <div class="search-result__title">${a.name}</div>
-            <div class="search-result__sub">${a.flag} ${a.country} · ${a.sport}${a.medal ? ' · ' + ({gold:'🥇',silver:'🥈',bronze:'🥉'}[a.medal] || '') : ''}</div>
+            <div class="search-result__sub">${a.flag} ${a.country} · ${_tSport(a.sport)}${a.medal ? ' · ' + ({gold:'🥇',silver:'🥈',bronze:'🥉'}[a.medal] || '') : ''}</div>
           </div>
           <span class="search-result__arrow">›</span>
         </a>`));
@@ -586,7 +618,7 @@ function initSearch() {
           <div class="search-result__icon">${e.sportIcon}</div>
           <div class="search-result__text">
             <div class="search-result__title">${e.title}</div>
-            <div class="search-result__sub">${e.sportName} · ${statusLabel(e)}</div>
+            <div class="search-result__sub">${_tSport(e.sportName)} · ${statusLabel(e)}</div>
           </div>
           <span class="search-result__arrow">›</span>
         </a>`));
@@ -600,8 +632,8 @@ function initSearch() {
         `<a href="#schedule?sport=${encodeURIComponent(s.name)}" class="search-result" onclick="closeSearch()">
           <div class="search-result__icon" style="background:${s.bg};">${s.icon}</div>
           <div class="search-result__text">
-            <div class="search-result__title">${s.name}</div>
-            <div class="search-result__sub">${s.category} · ${s.venue}</div>
+            <div class="search-result__title">${_tSport(s.name)}</div>
+            <div class="search-result__sub">${_tCat(s.category)} · ${s.venue}</div>
           </div>
           <span class="search-result__arrow">›</span>
         </a>`));
@@ -777,6 +809,24 @@ function initResults(params) {
 }
 
 /* ══════════════════════════════════════════════════════════
+   SPORTS
+══════════════════════════════════════════════════════════ */
+function initSports(params) {
+  // Tab switcher: competition / engagement
+  document.querySelectorAll('[data-spt-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      reRender('sports', Object.assign({}, params, { tab: btn.dataset.sptTab, cat: 'Tous' }));
+    });
+  });
+  // Category filter chips
+  document.querySelectorAll('[data-cat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      reRender('sports', Object.assign({}, params, { cat: btn.dataset.cat }));
+    });
+  });
+}
+
+/* ══════════════════════════════════════════════════════════
    ATHLETES
 ══════════════════════════════════════════════════════════ */
 function initAthletes(params) {
@@ -812,16 +862,21 @@ function initAthletes(params) {
 /* ══════════════════════════════════════════════════════════
    MAP
 ══════════════════════════════════════════════════════════ */
-function initMap(params) {
-  document.querySelectorAll('[data-maploc]').forEach(btn => {
-    btn.addEventListener('click', () => { reRender('map', { loc: btn.dataset.maploc }); });
-  });
+function initMap() {
+  // Scroll to zone anchor if navigated via route map
+  const m = window.location.hash.match(/zone=(\w+)/);
+  if (m) {
+    const el = document.getElementById('zone-' + m[1]);
+    if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  }
 }
 
 /* ══════════════════════════════════════════════════════════
-   FAN ZONE
+   FAN ZONE  — connecté à Supabase
 ══════════════════════════════════════════════════════════ */
 function initFanzone(params) {
+
+  /* ── Filtres par sport ────────────────────────────────── */
   document.querySelectorAll('[data-fanfilter]').forEach(btn => {
     btn.addEventListener('click', () => {
       const sport = btn.dataset.fanfilter;
@@ -829,35 +884,92 @@ function initFanzone(params) {
     });
   });
 
-  const fab    = document.getElementById('shareFab');
-  const modal  = document.getElementById('shareModal');
-  const okBtn  = document.getElementById('modalSubmit');
-  const cancel = document.getElementById('modalCancel');
+  /* ── Modal post ───────────────────────────────────────── */
+  const fab      = document.getElementById('shareFab');
+  const modal    = document.getElementById('shareModal');
+  const okBtn    = document.getElementById('modalSubmit');
+  const cancel   = document.getElementById('modalCancel');
   const textarea = modal?.querySelector('textarea');
 
   if (fab && modal) fab.addEventListener('click', () => {
     modal.classList.add('open'); document.body.style.overflow = 'hidden';
   });
-
   const closeModal = () => { modal?.classList.remove('open'); document.body.style.overflow = ''; };
   cancel?.addEventListener('click', closeModal);
   modal?.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
+  /* ── Envoi d'un post → Supabase insert ────────────────── */
   if (okBtn && textarea) {
-    okBtn.addEventListener('click', () => {
+    okBtn.addEventListener('click', async () => {
       const text = textarea.value.trim();
       if (!text) return;
-      DATA.posts.unshift({
-        id: Date.now(), user:'vous',
-        avatar:'https://api.dicebear.com/7.x/thumbs/svg?seed=fan',
-        time: _T('notif_now') === 'now' ? 'Just now' : 'À l\'instant',
-        sport: DATA.sports[0].name, sportId: DATA.sports[0].id, sportIcon: DATA.sports[0].icon,
-        text, likes: 0, comments: 0, image: null,
-      });
+      okBtn.disabled = true; okBtn.textContent = '⏳';
+
+      if (_db) {
+        const { error } = await _db.from('posts').insert({
+          user_name:  'Fan Dakar 2026',
+          avatar:     'https://api.dicebear.com/7.x/thumbs/svg?seed=fan' + Date.now(),
+          content:    text,
+          sport:      DATA.sports[0].name,
+          sport_icon: DATA.sports[0].icon,
+          likes:      0,
+          comments:   0,
+        });
+        if (error) { showToast('❌ Erreur : ' + error.message); okBtn.disabled = false; okBtn.textContent = _T('fan_share_btn'); return; }
+        showToast('✅ Post publié !');
+      }
       closeModal();
-      reRender('fanzone', params);
+      await _loadFanPosts(params?.sport || null);
+      okBtn.disabled = false; okBtn.textContent = _T('fan_share_btn');
     });
   }
+
+  /* ── Chargement initial depuis Supabase ───────────────── */
+  _loadFanPosts(params?.sport || null);
+}
+
+/* Charge et affiche les posts depuis Supabase */
+async function _loadFanPosts(sportFilter) {
+  const container = document.getElementById('fanPosts');
+  if (!container) return;
+
+  /* Fallback si Supabase non dispo */
+  if (!_db) {
+    const posts = sportFilter && sportFilter !== 'Tous'
+      ? DATA.posts.filter(p => p.sport === sportFilter)
+      : DATA.posts;
+    container.innerHTML = posts.map(p => C.postCard(p)).join('') || '<div class="empty-state"><div class="empty-state__icon">📷</div><div class="empty-state__title">Aucun post</div></div>';
+    initLikes(); return;
+  }
+
+  /* Requête Supabase */
+  let query = _db.from('posts').select('*').order('created_at', { ascending: false }).limit(30);
+  if (sportFilter && sportFilter !== 'Tous') query = query.eq('sport', sportFilter);
+
+  const { data, error } = await query;
+
+  if (error) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-state__icon">⚠️</div><div class="empty-state__title">Erreur de chargement</div></div>';
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-state__icon">📷</div><div class="empty-state__title">Aucun post pour l\'instant</div><div class="empty-state__desc">Soyez le premier à partager !</div></div>';
+    return;
+  }
+
+  container.innerHTML = data.map(p => C.postCard(_adaptPost(p))).join('');
+  initLikes(); // ré-attacher les listeners de like
+
+  /* ── Synchro like → Supabase ────────────────────────── */
+  container.querySelectorAll('.like-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const postId = btn.dataset.postId;
+      const liked  = btn.classList.contains('liked');
+      const delta  = liked ? -1 : 1;
+      await _db.rpc('increment_likes', { post_id: postId, delta });
+    });
+  });
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -890,8 +1002,16 @@ function initAssistant() {
 
   document.querySelectorAll('[data-qa]').forEach(btn => {
     btn.addEventListener('click', () => {
-      inputEl.value = decodeURIComponent(btn.dataset.qa);
-      sendBtn.disabled = false; doSend();
+      const frKey = decodeURIComponent(btn.dataset.qa);
+      // Show localized label in chat, but use FR key for answer matching
+      const qa = DATA.qa.find(q => q.q === frKey);
+      const display = qa ? (_lang==='EN'?(qa.qEN||frKey):_lang==='WO'?(qa.qWO||frKey):frKey) : frKey;
+      inputEl.value = display;
+      sendBtn.disabled = false;
+      // Override findAnswer to use the FR key for this chip press
+      appendMsg({ type:'user', content: display });
+      inputEl.value = '';
+      setTimeout(() => appendMsg({ type:'bot', content: findAnswer(frKey) }), 700 + Math.random() * 500);
     });
   });
 
@@ -906,17 +1026,42 @@ function initAssistant() {
     });
   });
 
+  // Text-to-speech
+  let _ttsActiveBtn = null;
+  messagesEl.addEventListener('click', e => {
+    const btn = e.target.closest('.chat-tts-btn');
+    if (!btn) return;
+    if (speechSynthesis.speaking) {
+      speechSynthesis.cancel();
+      if (_ttsActiveBtn) { _ttsActiveBtn.classList.remove('chat-tts-btn--active'); _ttsActiveBtn = null; }
+      if (btn === _ttsActiveBtn) return; // tapped same button → just stop
+    }
+    const utter = new SpeechSynthesisUtterance(btn.dataset.tts);
+    utter.lang = _lang === 'EN' ? 'en-US' : 'fr-FR';
+    utter.rate = 0.92;
+    btn.classList.add('chat-tts-btn--active');
+    _ttsActiveBtn = btn;
+    utter.onend = utter.onerror = () => {
+      btn.classList.remove('chat-tts-btn--active');
+      _ttsActiveBtn = null;
+    };
+    speechSynthesis.speak(utter);
+  });
+
   function appendMsg(msg) {
     const div = document.createElement('div');
     div.innerHTML = C.chatMsg(msg);
     const node = div.firstElementChild;
-    if (node) { messagesEl.appendChild(node); messagesEl.scrollTop = messagesEl.scrollHeight; }
+    if (node) {
+      messagesEl.appendChild(node);
+      node.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
   }
   function showTyping() {
     const div = document.createElement('div');
     div.innerHTML = C.typingIndicator();
     const node = div.firstElementChild;
-    if (node) { messagesEl.appendChild(node); messagesEl.scrollTop = messagesEl.scrollHeight; }
+    if (node) { messagesEl.appendChild(node); node.scrollIntoView({ behavior: 'smooth', block: 'end' }); }
   }
   function removeTyping() { document.getElementById('typingIndicator')?.remove(); }
 
@@ -952,8 +1097,8 @@ function initAssistant() {
     }
 
     if (best && bestScore >= 1) {
-      if (_lang === 'EN') return getAnswerEN(best.a);
-      if (_lang === 'WO') return '🇸🇳 ' + best.a; // Wolof: garde le Français
+      if (_lang === 'EN') return best.aEN || getAnswerEN(best.a);
+      if (_lang === 'WO') return best.aWO || ('🇸🇳 ' + best.a);
       return best.a;
     }
 

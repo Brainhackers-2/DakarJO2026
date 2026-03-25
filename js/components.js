@@ -82,7 +82,27 @@ const C = {
     return { gold:'medal--gold', silver:'medal--silver', bronze:'medal--bronze' }[medal] || '';
   },
 
-  /* ── SPORT CARD ────────────────────────────────────────── */
+  /* ── SPORT DETAIL CARD (page Sports) ──────────────────── */
+  sportDetailCard(s) {
+    const name = (typeof _D === 'function') ? (_D(s,'name') || s.name) : s.name;
+    const desc = (typeof _D === 'function') ? (_D(s,'desc') || s.desc) : s.desc;
+    const cat  = (typeof _tCat === 'function') ? (_tCat(s.category) || s.category) : s.category;
+    return `
+    <div class="card sport-detail-card">
+      <div class="sport-detail-card__top" style="background:linear-gradient(135deg,${s.color}22,${s.color}44);">
+        <div class="sport-detail-card__icon-wrap" style="background:${s.color}22;border:2px solid ${s.color}33;">
+          <span class="sport-detail-card__emoji">${s.icon}</span>
+        </div>
+        <span class="sport-detail-card__cat" style="background:${s.color}18;color:${s.color};">${cat}</span>
+      </div>
+      <div class="sport-detail-card__body">
+        <div class="sport-detail-card__name">${name}</div>
+        <p class="sport-detail-card__desc">${desc}</p>
+      </div>
+    </div>`;
+  },
+
+  /* ── SPORT CARD (home scroll row) ──────────────────────── */
   sportCard(s) {
     const tSport = (typeof _tSport === 'function') ? _tSport : (n => n);
     const tCat   = (typeof _tCat   === 'function') ? _tCat   : (c => c);
@@ -248,10 +268,23 @@ const C = {
     const avatar = isUser
       ? `<div class="chat-msg__avatar" style="background:var(--orange);font-size:18px;">👤</div>`
       : `<div class="chat-msg__avatar">🤖</div>`;
+    const ttsBtn = !isUser && ('speechSynthesis' in window)
+      ? `<button class="chat-tts-btn" data-tts="${msg.content.replace(/"/g,'&quot;')}" title="Écouter">
+           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13" aria-hidden="true">
+             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+           </svg>
+         </button>`
+      : '';
     return `
     <div class="chat-msg chat-msg--${msg.type} fade-in">
       ${isUser ? '' : avatar}
-      <div class="chat-msg__bubble">${msg.content.replace(/\n/g,'<br>')}</div>
+      ${isUser
+        ? `<div class="chat-msg__bubble">${msg.content.replace(/\n/g,'<br>')}</div>`
+        : `<div class="chat-msg__body">
+             <div class="chat-msg__bubble">${msg.content.replace(/\n/g,'<br>')}</div>
+             ${ttsBtn}
+           </div>`}
       ${isUser ? avatar : ''}
     </div>`;
   },

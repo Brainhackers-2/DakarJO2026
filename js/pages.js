@@ -8,14 +8,13 @@ const PAGES = {
      🏠  HOME
   ════════════════════════════════════════════════════════ */
   home() {
-    const liveEvts   = DATA.events.filter(e => e.status === 'live').slice(0, 2);
-    const upcoming   = DATA.events.filter(e => e.status === 'upcoming').slice(0, 3);
-    const snAthletes = DATA.athletes.filter(a => a.sn).slice(0, 3);
+    const liveEvts = DATA.events.filter(e => e.status === 'live').slice(0, 2);
+    const upcoming = DATA.events.filter(e => e.status === 'upcoming').slice(0, 3);
 
     const quickNav = [
       { href:'#schedule',  icon:'📅', label:_T('qn_schedule'),  grad:'linear-gradient(135deg,#F97316,#EA580C)' },
       { href:'#results',   icon:'🏆', label:_T('qn_results'),   grad:'linear-gradient(135deg,#EAB308,#D97706)' },
-      { href:'#athletes',  icon:'👤', label:_T('qn_athletes'),  grad:'linear-gradient(135deg,#16A34A,#15803D)' },
+      { href:'#sports',    icon:'🏅', label:_T('qn_sports'),    grad:'linear-gradient(135deg,#16A34A,#15803D)' },
       { href:'#map',       icon:'🗺️', label:_T('qn_map'),       grad:'linear-gradient(135deg,#3B82F6,#1D4ED8)' },
       { href:'#assistant', icon:'💬', label:_T('qn_assistant'), grad:'linear-gradient(135deg,#7C3AED,#6D28D9)' },
     ];
@@ -27,7 +26,16 @@ const PAGES = {
       })}` : '';
 
     return `
-    ${C.pageHeader({ title: 'Dakar', titleStrong: '2026', subtitle: _T('ph_home_sub') })}
+    ${C.pageHeader({ title: '<span class="home-ayo-tag">AYO</span> Dakar', titleStrong: '2026', subtitle: _T('ph_home_sub') })}
+    <div class="home-hero">
+      <div class="home-hero__mascot" aria-label="AYO, mascotte officielle JOJ Dakar 2026">
+        <img class="home-hero__mascot-img"
+             src="https://wiwsport.com/wp-content/uploads/2025/10/IMG_0167-e1761916299674.jpeg"
+             alt="AYO — mascotte officielle des Jeux Olympiques de la Jeunesse Dakar 2026"
+             loading="eager" />
+      </div>
+      <p class="home-hero__welcome">${_T('home_welcome')}</p>
+    </div>
     <div class="container">
       ${C.liveMatchCard(DATA.featuredMatch)}
 
@@ -78,7 +86,8 @@ const PAGES = {
   ════════════════════════════════════════════════════════ */
   schedule(params = {}) {
     const allDates   = [...new Set(DATA.events.map(e => e.date))].sort();
-    const sportNames = ['Tous', ...DATA.sports.map(s => s.name)];
+    const compSports = DATA.sportsFull.filter(s => s.type === 'competition');
+    const sportNames = ['Tous', ...compSports.map(s => s.name)];
     const locations  = ['Tous', 'Dakar', 'Diamniadio', 'Saly'];
     const selSport   = params.sport || 'Tous';
     const selLoc     = params.loc   || 'Tous';
@@ -138,6 +147,19 @@ const PAGES = {
         ${hasFilters ? `<button class="filter-reset" id="resetFilters">${_T('f_reset')}</button>` : ''}
       </div>
       ${results}
+
+      <!-- Engagement activities -->
+      <div class="section" style="margin-top:24px;">
+        <div class="section-header">
+          <h2 class="section-title">🌍 ${_T('sch_eng_title')}</h2>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          ${DATA.sportsFull.filter(s => s.type === 'engagement').map(s => `
+          <a href="#sports?tab=engagement" class="filter-toggle" style="background:${s.color}18;border-color:${s.color}33;color:${s.color};">
+            ${s.icon} ${_D(s,'name')}
+          </a>`).join('')}
+        </div>
+      </div>
     </div>`;
   },
 
@@ -184,6 +206,7 @@ const PAGES = {
         ${finishedEvts.map(e => C.eventCard(e)).join('')}
       </div>`;
 
+    const snMedals = DATA.medals.find(m => m.sn) || { gold:0, silver:0, bronze:0 };
     const medalCont = `
       <div class="medal-highlight">
         <span style="font-size:36px;">🇸🇳</span>
@@ -192,9 +215,9 @@ const PAGES = {
           <div class="medal-highlight__rank">${_T('res_sn_rank')}</div>
         </div>
         <div class="medal-highlight__stats">
-          <div class="medal-highlight__stat"><div class="medal-highlight__stat-val">3</div><div class="medal-highlight__stat-lbl">🥇</div></div>
-          <div class="medal-highlight__stat"><div class="medal-highlight__stat-val">2</div><div class="medal-highlight__stat-lbl">🥈</div></div>
-          <div class="medal-highlight__stat"><div class="medal-highlight__stat-val">3</div><div class="medal-highlight__stat-lbl">🥉</div></div>
+          <div class="medal-highlight__stat"><div class="medal-highlight__stat-val">${snMedals.gold}</div><div class="medal-highlight__stat-lbl">🥇</div></div>
+          <div class="medal-highlight__stat"><div class="medal-highlight__stat-val">${snMedals.silver}</div><div class="medal-highlight__stat-lbl">🥈</div></div>
+          <div class="medal-highlight__stat"><div class="medal-highlight__stat-val">${snMedals.bronze}</div><div class="medal-highlight__stat-lbl">🥉</div></div>
         </div>
       </div>
       <div class="section-header" style="margin-bottom:12px;">
@@ -215,6 +238,60 @@ const PAGES = {
       </div>
       <div id="tabContent" class="fade-in">
         ${activeTab === 'live' ? liveCont : medalCont}
+      </div>
+    </div>`;
+  },
+
+  /* ════════════════════════════════════════════════════════
+     🏅  SPORTS
+  ════════════════════════════════════════════════════════ */
+  sports(params = {}) {
+    const activeTab = params.tab || 'competition';
+    const all = DATA.sportsFull;
+    const compList = all.filter(s => s.type === 'competition');
+    const engList  = all.filter(s => s.type === 'engagement');
+    const current  = activeTab === 'competition' ? compList : engList;
+
+    // build unique category list for active tab
+    const cats = ['Tous', ...new Set(current.map(s => s.category))];
+    const selCat = params.cat || 'Tous';
+    const filtered = selCat === 'Tous' ? current : current.filter(s => s.category === selCat);
+
+    const catChips = cats.map(c => `
+      <button class="filter-toggle ${c === selCat ? 'active-tous' : ''}" data-cat="${c}"
+        style="${c === selCat ? 'background:var(--primary-bg);color:var(--primary);border-color:var(--primary-light);' : ''}">
+        ${c === 'Tous' ? _T('f_all') : _tCat(c)}
+      </button>`).join('');
+
+    const cards = filtered.map(s => C.sportDetailCard(s)).join('');
+
+    return `
+    ${C.pageHeader({ title: _T('spt_title'), subtitle: `${compList.length} ${_T('spt_comp')} · ${engList.length} ${_T('spt_eng')}` })}
+    <div class="container">
+
+      <!-- Tab: Compétition / Engagement -->
+      <div class="tab-switcher" style="margin-bottom:16px;">
+        <button class="tab-btn tab-btn--live ${activeTab === 'competition' ? 'active' : ''}" data-spt-tab="competition">
+          🏅 ${_T('spt_tab_comp')} (${compList.length})
+        </button>
+        <button class="tab-btn tab-btn--medals ${activeTab === 'engagement' ? 'active' : ''}" data-spt-tab="engagement">
+          🌍 ${_T('spt_tab_eng')} (${engList.length})
+        </button>
+      </div>
+
+      <!-- Category filter chips -->
+      <div class="scroll-x" style="margin-bottom:18px;padding-bottom:6px;">
+        ${catChips}
+      </div>
+
+      <!-- Sport count -->
+      <p style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:14px;">
+        ${filtered.length} ${filtered.length > 1 ? _T('spt_found_pl') : _T('spt_found')}
+      </p>
+
+      <!-- Grid -->
+      <div class="sports-grid fade-in">
+        ${cards}
       </div>
     </div>`;
   },
@@ -351,61 +428,70 @@ const PAGES = {
   /* ════════════════════════════════════════════════════════
      🗺️  MAP
   ════════════════════════════════════════════════════════ */
-  map(params = {}) {
-    const activeLoc = params.loc || 'Dakar';
-    const locations = ['Dakar', 'Diamniadio', 'Saly'];
-    const locInfo = {
-      Dakar:      { emoji:'🌊', desc:'Capitale et principal hub des Jeux — la plupart des événements se déroulent ici.', descEN:'Capital and main hub of the Games — most events take place here.', descWO:'Dëkk bopp ak xarala yu Jëkkëru-yëng-yëng — waxtaan yi dëkk fi.', bg:'#FEF3C7', color:'#92400E' },
-      Diamniadio: { emoji:'🏙️', desc:'Nouvelle ville à 30km de Dakar, dotée de sites olympiques flambant neufs.', descEN:'New city 30km from Dakar, with brand-new Olympic venues.', descWO:'Dëkk bu bees bu nekk 30km ak Dakar, am waar olimpik yu bees.', bg:'var(--primary-bg)', color:'var(--primary-dark)' },
-      Saly:       { emoji:'🏖️', desc:'Station balnéaire de la Petite Côte accueillant le cyclisme et le triathlon.', descEN:'Seaside resort on the Petite Côte hosting cycling and triathlon.', descWO:'Waar suuf-rëdd ci Petite Côte, dëkkee cyclisme ak triathlon.', bg:'#DBEAFE', color:'#1E40AF' },
-    };
-    const tabCls = (l) => activeLoc === l
-      ? 'background:var(--primary);color:white;box-shadow:var(--shadow-sm);'
-      : 'color:var(--text-muted);';
-    const venues    = DATA.venues.filter(v => v.location === activeLoc);
-    const info      = locInfo[activeLoc];
-    const transport = DATA.transport[activeLoc];
-    const markerPos = [ {top:'20%',left:'12%'}, {top:'45%',left:'35%'}, {top:'65%',left:'58%'}, {top:'30%',left:'70%'} ];
+  map() {
+    const zones = [
+      { id:'Dakar',      emoji:'🌊', color:'#F97316', bg:'#FFF7ED',
+        desc:'Capitale et principal hub des Jeux.',
+        descEN:'Capital and main Games hub.',
+        descWO:'Dëkk bopp ak xarala yu Jëkkëru yi.' },
+      { id:'Diamniadio', emoji:'🏙️', color:'#3B82F6', bg:'#EFF6FF',
+        dist:'30 km',
+        desc:'Nouvelle ville avec sites olympiques flambant neufs.',
+        descEN:'New city with brand-new Olympic venues.',
+        descWO:'Dëkk bu bees ak waar olimpik yu bees.' },
+      { id:'Saly',       emoji:'🏖️', color:'#06B6D4', bg:'#ECFEFF',
+        dist:'80 km',
+        desc:'Station balnéaire — sports nautiques et de plage.',
+        descEN:'Seaside resort — water and beach sports.',
+        descWO:'Waar suuf-rëdd — jëkkëru ndox ak plaj.' },
+    ];
 
-    const locDesc = _lang === 'EN' ? info.descEN : (_lang === 'WO' ? info.descWO : info.desc);
-    const vCount = venues.length;
+    const zoneDesc = (z) => _lang === 'EN' ? z.descEN : (_lang === 'WO' ? z.descWO : z.desc);
+
+    // Mini route map
+    const routeMap = `
+    <div class="map-route" style="margin:14px 0 20px;">
+      ${zones.map((z, i) => `
+        ${i > 0 ? `<div class="map-route__seg"><span class="map-route__dist">${z.dist}</span></div>` : ''}
+        <a href="#map?zone=${z.id}" class="map-route__stop" style="border-color:${z.color};background:${z.bg};">
+          <span style="font-size:18px;">${z.emoji}</span>
+          <span style="font-size:11px;font-weight:800;color:${z.color};">${z.id}</span>
+          <span style="font-size:10px;color:var(--text-muted);font-weight:600;">${DATA.venues.filter(v=>v.location===z.id).length} ${_T('map_sites')}</span>
+        </a>`).join('')}
+    </div>`;
+
+    // Zone sections
+    const zoneSections = zones.map(z => {
+      const venues = DATA.venues.filter(v => v.location === z.id);
+      return `
+      <div class="zone-section" id="zone-${z.id}" style="--zone-color:${z.color};--zone-bg:${z.bg};">
+        <div class="zone-section__header">
+          <div class="zone-section__header-left">
+            <span class="zone-section__emoji">${z.emoji}</span>
+            <div>
+              <div class="zone-section__name">${z.id}</div>
+              <div class="zone-section__desc">${zoneDesc(z)}</div>
+            </div>
+          </div>
+          <span class="zone-section__badge">${venues.length} ${venues.length > 1 ? _T('map_sites') : _T('map_site')}</span>
+        </div>
+        <div class="venues-grid">${venues.map(v => C.venueCard(v)).join('')}</div>
+      </div>`;
+    }).join('');
+
+    // Transport section
+    const allTransport = [...DATA.transport.Dakar, ...DATA.transport.Diamniadio, ...DATA.transport.Saly];
+    const uniqueTransport = [...new Set(allTransport)].slice(0, 6);
 
     return `
     ${C.pageHeader({ title: _T('map_title'), subtitle: `${DATA.venues.length} ${_T('map_sub')}` })}
     <div class="container">
-      <div style="display:flex;background:var(--white);border:1px solid var(--border-light);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:4px;margin-bottom:20px;margin-top:12px;gap:4px;">
-        ${locations.map(l => `
-        <button style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:10px 6px;border-radius:var(--radius-md);font-size:12px;font-weight:700;transition:var(--transition);cursor:pointer;border:none;font-family:var(--font);${tabCls(l)}" data-maploc="${l}">
-          ${locInfo[l].emoji} ${l}
-        </button>`).join('')}
-      </div>
-
-      <div class="map-visual" style="margin-bottom:16px;">
-        ${venues.slice(0, 4).map((v, i) => {
-          const pos = markerPos[i] || { top:`${20+i*20}%`, left:`${15+i*25}%` };
-          return `<div class="map-visual__marker" style="top:${pos.top};left:${pos.left};">
-            <div class="map-visual__pin"><span>${i+1}</span></div>
-            <div class="map-visual__pin-label">${v.name}</div>
-          </div>`;
-        }).join('')}
-        <div class="map-visual__info">${info.emoji} ${activeLoc} · ${vCount} ${vCount > 1 ? _T('map_sites') : _T('map_site')}</div>
-      </div>
-
-      <div style="border-radius:var(--radius-lg);padding:14px 16px;background:${info.bg};margin-bottom:20px;font-size:13px;font-weight:600;color:${info.color};">
-        ${info.emoji} ${locDesc}
-      </div>
-
-      <div class="section-header" style="margin-bottom:12px;">
-        <h2 class="section-title">🏟️ ${_T('map_sites_at')} ${activeLoc} (${vCount})</h2>
-      </div>
-      <div class="venues-grid" style="margin-bottom:24px;">
-        ${venues.map(v => C.venueCard(v)).join('')}
-      </div>
-
-      <div class="card" style="padding:16px;margin-bottom:32px;">
+      ${routeMap}
+      ${zoneSections}
+      <div class="card" style="padding:16px;margin-top:8px;margin-bottom:32px;">
         <h3 style="font-size:13px;font-weight:800;margin-bottom:12px;">${_T('map_how')}</h3>
         <div class="transport-list">
-          ${transport.map(t => `<div class="transport-item">${t}</div>`).join('')}
+          ${DATA.transport.Dakar.map(t => `<div class="transport-item">${t}</div>`).join('')}
         </div>
       </div>
     </div>`;
@@ -435,8 +521,11 @@ const PAGES = {
           ${['#Dakar2026','#JOJDakar','#SénégalChampion','#AfriqueOlympique','#FatouNdiaye'].map(t => `<span class="trending-tag">${t}</span>`).join('')}
         </div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:32px;">
-        ${filtered.map(p => C.postCard(p)).join('')}
+      <div id="fanPosts" style="display:flex;flex-direction:column;gap:14px;margin-bottom:32px;">
+        <div class="fan-loading">
+          <div class="fan-loading__spinner"></div>
+          <span>Chargement des posts…</span>
+        </div>
       </div>
     </div>
     <button class="fab" id="shareFab">📷</button>
@@ -459,11 +548,14 @@ const PAGES = {
      💬  ASSISTANT
   ════════════════════════════════════════════════════════ */
   assistant() {
-    const suggestions = DATA.qa.map(q => `
+    const suggestions = DATA.qa.map(q => {
+      const label = _lang === 'EN' ? (q.qEN || q.q) : _lang === 'WO' ? (q.qWO || q.q) : q.q;
+      return `
       <button class="chat-suggestion" data-qa="${encodeURIComponent(q.q)}">
         <span class="chat-suggestion__icon">${q.icon}</span>
-        <span>${q.q}</span>
-      </button>`).join('');
+        <span>${label}</span>
+      </button>`;
+    }).join('');
 
     const greeting = (_T('ast_greeting') || '').replace(/\n/g, '<br>');
 
@@ -490,7 +582,7 @@ const PAGES = {
 
     <div class="chat-input-bar" id="chatInputBar">
       <div class="chat-quick-chips">
-        ${DATA.qa.slice(0, 4).map(q => `<button class="chat-chip" data-qa="${encodeURIComponent(q.q)}">${q.icon} ${q.q}</button>`).join('')}
+        ${DATA.qa.slice(0, 4).map(q => { const l = _lang==='EN'?(q.qEN||q.q):_lang==='WO'?(q.qWO||q.q):q.q; return `<button class="chat-chip" data-qa="${encodeURIComponent(q.q)}">${q.icon} ${l}</button>`; }).join('')}
       </div>
       <div class="chat-input-row">
         <input type="text" class="chat-input" id="chatInput" placeholder="${_T('ast_placeholder')}" />

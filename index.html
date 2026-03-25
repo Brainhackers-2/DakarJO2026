@@ -28,7 +28,7 @@
         <a href="#home"      class="top-nav__link" data-page="home">🏠 Accueil</a>
         <a href="#schedule"  class="top-nav__link" data-page="schedule">📅 Programme</a>
         <a href="#results"   class="top-nav__link" data-page="results">🏆 Résultats</a>
-        <a href="#athletes"  class="top-nav__link" data-page="athletes">👤 Athlètes</a>
+        <a href="#sports"    class="top-nav__link" data-page="sports">🏅 Sports</a>
         <a href="#map"       class="top-nav__link" data-page="map">🗺️ Carte</a>
         <a href="#fanzone"   class="top-nav__link" data-page="fanzone">📸 Fan Zone</a>
         <a href="#assistant" class="top-nav__link" data-page="assistant">💬 Assistant</a>
@@ -97,13 +97,15 @@
       </span>
       <span class="bottom-nav__label">Résultats</span>
     </a>
-    <a href="#athletes" class="bottom-nav__item" data-page="athletes">
+    <a href="#sports" class="bottom-nav__item" data-page="sports">
       <span class="bottom-nav__icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+          <path d="M2 12h20"/>
         </svg>
       </span>
-      <span class="bottom-nav__label">Athlètes</span>
+      <span class="bottom-nav__label">Sports</span>
     </a>
     <button class="bottom-nav__item" id="moreBtn">
       <span class="bottom-nav__icon">
@@ -158,6 +160,8 @@
   <div class="toast" id="toast"></div>
 
   <!-- ══ SCRIPTS ═══════════════════════════════════════════════════════════ -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="js/supabase.js"></script>
   <script src="js/data.js"></script>
   <script src="js/components.js"></script>
   <script src="js/pages.js"></script>

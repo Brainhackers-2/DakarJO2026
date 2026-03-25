@@ -2,7 +2,7 @@
    DAKAR 2026 — Service Worker (PWA Offline Support)
    ══════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'dk2026-v4';
+const CACHE_NAME = 'dk2026-v8';
 
 const STATIC_ASSETS = [
   './',
